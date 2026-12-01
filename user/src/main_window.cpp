@@ -17,6 +17,7 @@
 
 #include "main_window.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -29,7 +30,9 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
+#include <QPoint>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QSplitter>
@@ -570,6 +573,9 @@ void MainWindow::setup_log_panel(QSplitter *splitter)
     m_logEdit->setReadOnly(true);
     m_logEdit->setPlaceholderText(QStringLiteral("操作日志会显示在这里"));
     m_logEdit->setMinimumHeight(90);
+    m_logEdit->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_logEdit, &QWidget::customContextMenuRequested, this,
+            &MainWindow::on_log_context_menu);
     lay->addWidget(m_logEdit);
 
     panel->setMinimumHeight(130);
@@ -758,6 +764,39 @@ void MainWindow::on_proxy_state_changed(bool configured)
 }
 
 // ===== 日志 =====
+
+/**
+ * @brief       日志面板右键菜单：清除输出 / 复制 / 全选
+ *
+ * @param[in]   {pos} const QPoint& 右键点击位置（相对日志控件）
+ * @return      none
+ * @retval      none
+ * @details     只读的 QTextEdit 默认菜单只有复制与全选，这里换成自定义菜单并补上清除输出。日志为空时清除项置灰，无选中文本时复制项置灰，避免点击后没有反应。清除只影响日志面板，不中断正在运行的流水线。
+ * @doxygen_sig_fp ea26fb57254b8cdd
+ */
+void MainWindow::on_log_context_menu(const QPoint &pos)
+{
+    QMenu menu(m_logEdit);
+
+    QAction *clearAction = menu.addAction(QStringLiteral("清除输出"));
+    clearAction->setEnabled(!m_logEdit->document()->isEmpty());
+
+    menu.addSeparator();
+
+    QAction *copyAction = menu.addAction(QStringLiteral("复制"));
+    copyAction->setEnabled(m_logEdit->textCursor().hasSelection());
+
+    QAction *selectAllAction = menu.addAction(QStringLiteral("全选"));
+
+    QAction *chosen = menu.exec(m_logEdit->mapToGlobal(pos));
+    if (chosen == clearAction) {
+        m_logEdit->clear();
+    } else if (chosen == copyAction) {
+        m_logEdit->copy();
+    } else if (chosen == selectAllAction) {
+        m_logEdit->selectAll();
+    }
+}
 
 /**
  * @brief       往日志面板追加一行彩色文本

@@ -18,6 +18,7 @@ class QElapsedTimer;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
+class QPoint;
 class QProgressBar;
 class QPushButton;
 class QSplitter;
@@ -64,6 +65,8 @@ private slots:
     void on_online_update();
     /// @brief 关闭主窗口
     void on_exit();
+    /// @brief 日志面板右键菜单：清除输出 / 复制 / 全选
+    void on_log_context_menu(const QPoint &pos);
 
     // ProxyManager 信号
     /// @brief 接收工作线程日志并落到日志面板
